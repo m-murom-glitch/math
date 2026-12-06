@@ -1,67 +1,84 @@
-# Self-similar computations for non-isothermal capillary imbibition with adsorption
+# Two-phase filtration with non-equilibrium adsorption and heat transfer: computations
 
 Code and data accompanying the article
 
-> A. A. Mussina, *Non-Equilibrium Two-Phase Filtration with Adsorption and Heat Transfer
-> in Porous Media: Well-Posedness, Stefan-Type Limit and Self-Similar Computations*,
-> submitted to Transport in Porous Media.
+> A. A. Mussina, *Stefan-Type Limit and Self-Similar Computations for Two-Phase Filtration
+> with Non-Equilibrium Adsorption and Heat Transfer in Porous Media*,
+> Transport in Porous Media (revised version).
 
-The code implements the upwind finite-difference scheme of Section 4 / Appendix D.1 of the
-article for the self-similar problem (variable ξ = x / √(α²t)) of non-isothermal capillary
-imbibition with an adsorbing additive (equilibrium, linear isotherm). It reproduces
-Table 3 (grid convergence), Table 4 (sensitivity to the thermal conductivity λ), Fig. 2
-(profiles) and Fig. 3 (errors of the front positions).
+Version 2.0 corresponds to the revised manuscript and its Online Resource 2 (ESM 2).
+Version 1.0 (release `v1.0`) corresponds to the submitted version and uses its heat capacities;
+its results are kept in `code/out/` for reference, and its scripts are available in release `v1.0`.
+All versions are archived at Zenodo: https://doi.org/10.5281/zenodo.23133953
+
+## What is computed
+
+"ESM 2" denotes Online Resource 2 of the article (Appendices A–D, Fig. S1, Tables S1–S6).
+
+| Article | Script | Output in `code/results/` |
+|---|---|---|
+| Sect. 4.1–4.3, Fig. 2, grid study (Table S1 of ESM 2, Fig. 3) | `selfsimilar_imbibition.py`, `make_fig3_data.py` | `base_lam*_N*.dat`, `grid_lam2.5.txt`, `fig3_errors.dat` |
+| Sect. 4.3.1, McWhorter–Sunada benchmark (Table S2 of ESM 2) | `mcwhorter_sunada.py` | `mcwhorter_sunada.json` |
+| Sect. 4.4: Γ_a and viscosity ratio (Table 3); thermal conductivity and heat capacities (Tables S3–S4 of ESM 2) | `sensitivity_lambda.py` | `sensitivity.txt`, `sensitivity.json` |
+| Sect. 4.4 (last paragraph) and Appendix D of ESM 2: capillary pressure depending on c (Table S5, Fig. S1 of ESM 2) | `selfsimilar_pkc.py`, `run_pkc.py`, `fig6_pkc.py` | `pk_*.dat`, `pk_*.json` |
+| Sect. 4.5, Figs. 4–5, limit τ → 0 with the step isotherm (Table S6 of ESM 2) | `relaxation_limit.py`, `make_figures.py` | `results_N4000.json`, `table.json` |
+
+The self-similar solver uses the realistic baseline of Table 2: C₁ = 4180, C₂ = 1800,
+C_r = 2000 kJ/(m³ K), λ = 2.5 W/(m K). The additive front is located by a sub-cell estimate
+(zero of 𝒲 = ξ/2 − u/(s + Γ_a/m)), and the water front by a non-adsorbing tracer
+(zero of ξ/2 − u/s). The residual of the stationary discrete equations includes the
+equations for s, c and T and is reduced below 10⁻¹⁰ on every grid.
+
+Notation in the code: the coefficient Ψ and the scaled capillary pressure J of the article are
+called `F` and `P`; the scaled additive diffusivity ν of Appendix D is called `delta`
+(`d` in the file names `pk_l<λ>_o<ω>_d<ν>_N<N>`).
 
 ## Requirements
 
-Python 3 with NumPy and SciPy (`pip install -r requirements.txt`).
-Figures: a LaTeX distribution with PGFPlots/TikZ.
-
-## Contents
-
-| Path | Description |
-|---|---|
-| `code/selfsimilar_imbibition.py` | solver and grid study (Table 3) |
-| `code/sensitivity_lambda.py` | front positions for λ = 2.5, 5, 10, 20, 36 W/(m °C) (Table 4) |
-| `code/make_fig3_data.py` | errors of the front positions for Fig. 3 |
-| `code/out/` | computed results (see below) |
-| `figures/` | LaTeX/PGFPlots sources of Figs. 1–3 |
+Python 3 with NumPy, SciPy and Matplotlib (`pip install -r requirements.txt`).
+Figures 1–3: a LaTeX distribution with PGFPlots/TikZ.
 
 ## Reproducing the results
 
 Run all commands from the `code/` directory.
 
 ```bash
-python selfsimilar_imbibition.py --save out/lam36 > out/grid_lam36.txt
-python selfsimilar_imbibition.py --lam 2.5 --save out/lam2.5 > out/grid_lam2.5.txt
-python sensitivity_lambda.py
+# Fig. 2, grid study (Table S1) and Fig. 3 (finest grids take several minutes)
+python selfsimilar_imbibition.py --save results/base_lam2.5 > results/grid_lam2.5.txt
+python selfsimilar_imbibition.py --lam 36 --save results/base_lam36
 python make_fig3_data.py
+
+# Table S2: McWhorter–Sunada exact solution
+python mcwhorter_sunada.py
+
+# Table 3 and Tables S3–S4: sensitivity studies (parallel, about 30 min on 4 cores)
+python sensitivity_lambda.py
+
+# Table S5 and Fig. S1: concentration-dependent capillary pressure
+python run_pkc.py 1920 0.05 2.5
+python run_pkc.py 1920 0.02 2.5
+python run_pkc.py 1920 0.05 36
+python fig6_pkc.py
+
+# Figs. 4–5 and Table S6: limit tau -> 0
+python relaxation_limit.py 4000
+python make_figures.py
 ```
 
-1. Grid study with the parameters of Table 2 (λ = 36 W/(m °C)), grids N = 30 … 1920:
-   front positions ξ_c (mid-cell position of the concentration step), ξ_s
-   (s = (s⁰ + s₀)/2), ξ_T (T = T⁰/2), their errors relative to the Richardson-extrapolated
-   values and the observed orders (Table 3). Every grid is iterated until the residual of
-   the stationary discrete equations is below 10⁻¹⁰. The finest grids take a few minutes.
-2. The same grid study for λ = 2.5 W/(m °C).
-3. Sensitivity to λ (Table 4): writes `out/sensitivity_lambda.txt` and the profiles
-   `out/lam*_N1920.dat`.
-4. Errors for Fig. 3: writes `out/fig3_errors.dat` (requires the profiles of step 1).
+Use `--Nmax 240` with `selfsimilar_imbibition.py` for a quick test.
 
-Use `--Nmax 480` for a quick test.
+## Files
 
-## Output files (`code/out/`)
-
-* `lam<λ>_N<N>.dat` – profiles: columns ξ, s, c/c⁰, T/T⁰
-* `grid_lam36.txt`, `grid_lam2.5.txt` – grid studies
-* `sensitivity_lambda.txt` – front positions for different λ (N = 1920 and extrapolated)
-* `fig3_errors.dat` – relative errors of the front positions (λ = 36 W/(m °C))
-* `profiles_lambda_comparison.png` – quick-look plot of the profiles for λ = 36 and 2.5
-
-## Figures
-
-Compile in the `figures/` directory with `pdflatex Fig2_profiles.tex` etc.;
-Figs. 2 and 3 read their data from `../code/out/`. Fig. 1 is a schematic drawn with TikZ.
+* `code/results/base_lam<λ>_N<N>.dat`, `code/results/pk_*.dat` – profiles: columns ξ, s, c/c⁰, T/T⁰
+* `code/results/grid_lam2.5.txt` – grid study (front positions, errors, observed orders)
+* `code/results/fig3_errors.dat` – relative errors of the front positions (columns N, h, ξ_c, ξ_tr, ξ_s, ξ_T)
+* `code/results/mcwhorter_sunada.json` – exact and numerical positions of saturation levels
+* `code/results/sensitivity.txt`, `sensitivity.json` – front positions and imbibed volume for all sensitivity runs
+* `code/results/pk_l<λ>_d<ν>_N<N>.json` – front positions, minimum saturation and imbibed volume for ω = 0, 0.3, 0.5, 0.8
+* `code/results/results_N4000.json`, `table.json` – profiles and convergence data for the limit τ → 0
+* `figures/` – LaTeX/PGFPlots sources of Figs. 1–3 (they read data from `../code/results/`)
+  and PDF files of the figures; `Fig6.pdf` is Fig. S1 of ESM 2
+* `code/out/` – results of version 1.0 (submitted manuscript)
 
 ## License
 

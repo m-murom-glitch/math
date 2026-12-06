@@ -21,6 +21,8 @@
 \definecolor{boxB}{RGB}{252,240,228}
 \definecolor{boxC}{RGB}{236,247,236}
 
+% \fronttrackingtrue adds the boxes of a front-tracking algorithm (not part of this article).
+\newif\iffronttracking \fronttrackingfalse
 \begin{document}
 \begin{tikzpicture}[
   >={Stealth[length=1.8mm]},
@@ -32,17 +34,19 @@
 ]
 
 % ======================================================================
-% (a) Physical problem
+% (a) Physical problem: countercurrent imbibition (the case computed in Sect. 4)
 % ======================================================================
-\node[panel] at (-0.3,6.35) {(a) Physical problem};
+\node[panel] at (-0.3,6.75) {(a) Physical problem: countercurrent imbibition (Sec.~4)};
 
-\def\xL{0.9}\def\xR{10.1}\def\xc{4.3}\def\xT{6.3}
-\fill[water] (\xL,2.7) rectangle (\xc,4.9);
-\shade[left color=heat, right color=heat!40!oil] (\xc,2.7) rectangle (\xT,4.9);
-\fill[oil] (\xT,2.7) rectangle (\xR,4.9);
+% realistic baseline (Sect. 4.3): xi_T = 0.44 < xi_c = 1.19 < xi_tr = 2.54
+\def\xL{0.9}\def\xR{10.1}\def\xT{2.5}\def\xc{4.7}\def\xw{7.9}
+\shade[left color=heat, right color=heat!35!water] (\xL,2.7) rectangle (\xT,4.9);
+\fill[water] (\xT,2.7) rectangle (\xw,4.9);
+\shade[left color=water, right color=oil] (\xw-0.6,2.7) rectangle (\xw+0.6,4.9);
+\fill[oil] (\xw+0.6,2.7) rectangle (\xR,4.9);
 \draw[thick] (\xL,2.7) rectangle (\xR,4.9);
 
-% grains
+% grains (adsorbed additive behind the additive front)
 \foreach \i in {0,...,15}{
   \foreach \j in {0,1,2}{
     \pgfmathsetmacro{\xx}{1.2+0.58*\i+0.29*mod(\j,2)}
@@ -50,7 +54,7 @@
     \pgfmathparse{\xx<9.9 ? 1 : 0}
     \ifnum\pgfmathresult=1
       \fill[grain] (\xx,\yy) circle (0.19);
-      \pgfmathparse{\xx<4.15 ? 1 : 0}
+      \pgfmathparse{\xx<4.55 ? 1 : 0}
       \ifnum\pgfmathresult=1
         \foreach \ang in {30,90,150,210,270,330}{
           \fill[sorb] ($(\xx,\yy)+(\ang:0.235)$) circle (0.035);
@@ -60,28 +64,29 @@
   }
 }
 
-% wells
-\fill[black!70] (0.62,2.7) rectangle (\xL,5.3);
-\fill[black!70] (\xR,2.7) rectangle (10.38,5.3);
-\draw[->, very thick, sline] (-0.35,5.1) -- (0.62,5.1);
-\node[small, anchor=north] at (0.1,5.0) {inject:\\ water\\ $+$ additive\\ $c^0$, $T^0$};
-\draw[->, very thick, black!70] (10.38,5.1) -- (11.2,5.1);
-\node[small, anchor=north] at (10.85,5.0) {produce:\\ oil\\ $+$ water};
+% open face: fracture filled with hot water carrying the additive
+\fill[sline!35] (0.55,2.7) rectangle (\xL,5.3);
+\draw[sline!80] (0.55,2.7) rectangle (\xL,5.3);
+\node[small, anchor=north] at (-0.05,5.0) {fracture:\\ water\\ $+$ additive\\ $c^0$, $T^0$};
 
-% flow arrow
-\draw[->, thick, black!60] (1.2,5.15) -- (3.8,5.15) node[midway, above, small] {flow $\mathbf v$};
+% countercurrent flow, zero total velocity
+\draw[->, thick, sline] (1.2,5.15) -- (3.6,5.15) node[midway, above, small] {water in};
+\draw[<-, thick, black!60] (6.4,5.15) -- (9.6,5.15) node[midway, above, small] {oil out (counter-current)};
 
 % fronts
-\draw[cfront, very thick, dashed] (\xc,0) -- (\xc,5.4);
 \draw[tfront, very thick, dash dot] (\xT,0) -- (\xT,5.4);
-\node[small, text=cfront, anchor=south] at (\xc,5.4) {additive front $x_c(t)$};
-\node[small, text=tfront, anchor=south] at (\xT+0.3,5.75) {thermal front $x_T(t)$};
+\draw[cfront, very thick, dashed] (\xc,0) -- (\xc,5.4);
+\draw[sline, very thick, dotted] (\xw,0) -- (\xw,5.4);
+\node[small, text=tfront, anchor=south east] at (\xT+0.15,5.75) {thermal front $x_T$};
+\node[small, text=cfront, anchor=south west] at (\xc-0.15,5.75) {additive front $x_c$};
+\node[small, text=sline, anchor=south] at (\xw,5.75) {water (tracer) front};
 
 % zone labels
 \tikzset{zl/.style={lab, fill=white, fill opacity=0.85, text opacity=1, rounded corners=1pt, inner sep=1.2pt}}
-\node[zl] at (2.6,2.4) {swept zone: water $+$ additive,\\ additive adsorbed on grains ($a$)};
-\node[zl] at (5.3,2.4) {heated,\\ no additive};
-\node[zl] at (8.2,2.4) {undisturbed: oil,\\ $s=s_0$, $T=0$};
+\node[zl] at (1.7,2.4) {heated,\\ additive};
+\node[zl] at (3.6,2.4) {additive adsorbed\\ on grains ($a$)};
+\node[zl] at (6.3,2.4) {water,\\ no additive};
+\node[zl] at (9.0,2.4) {oil: $s\to s_{\mathrm{init}}$,\\ $T\to 0$};
 
 % pore-scale inset
 \begin{scope}[shift={(12.45,3.85)}]
@@ -96,22 +101,23 @@
   \draw[<->, thick] (0.42,0.47) -- (0.64,0.72);
   \node[small, anchor=north] at (0,-1.0) {pore scale:\\ adsorption with\\ relaxation time $\tau$};
 \end{scope}
-\draw[black!45, densely dotted] (2.93,3.8) -- (11.5,3.8);
+\draw[black!45, densely dotted] (3.6,3.8) -- (11.5,3.8);
 
-% sketched profiles aligned with the reservoir
+% sketched profiles (qualitatively as computed, Fig. 2a)
 \draw[->] (\xL,0) -- (10.5,0) node[right, small] {$x$};
 \draw[->] (\xL,0) -- (\xL,1.95);
 \draw (0.85,1.5) -- (0.95,1.5) node[pos=0, left, small] {1};
 \node[small, anchor=east] at (0.55,0.75) {profiles};
+\draw[tfront, very thick, dash dot] (\xL,1.5) .. controls (1.5,1.2) and (2.0,0.9) .. (\xT,0.75)
+    .. controls (3.0,0.55) and (3.6,0.05) .. (4.2,0.02);
 \draw[cfront, very thick, dashed] (\xL,1.5) -- (\xc,1.5) -- (\xc,0.02) -- (10.1,0.02);
-\draw[tfront, very thick, dash dot] (\xL,1.5) .. controls (2.8,1.2) and (4.5,0.55) .. (\xT,0.12)
-    .. controls (7.0,0.02) .. (7.8,0.02);
 \draw[sline, very thick] (\xL,1.12) .. controls (1.0,0.9) and (1.3,0.85) .. (2.3,0.78)
     .. controls (5,0.66) and (7.5,0.48) .. (10.1,0.4);
-\node[small, text=cfront, anchor=west] at (1.1,1.68) {$c/c^0$};
-\node[small, text=tfront, anchor=west] at (2.7,1.35) {$T/T^0$};
+\node[small, text=cfront, anchor=west] at (3.2,1.68) {$c/c^0$};
+\node[small, text=tfront, anchor=west] at (1.25,0.55) {$T/T^0$};
 \node[small, text=sline,  anchor=west] at (7.4,0.72) {water saturation $s$};
-\node[small, anchor=west, align=left] at (6.9,1.55) {fronts move as $x_f=\xi_f\,\alpha\sqrt{t}$\\ (Sec.~4)};
+\draw[black!50, densely dotted, thick] (\xL,0.32) -- (10.1,0.32) node[right, small, text=black!60] {$s_{\mathrm{init}}$};
+\node[small, anchor=west, align=left] at (6.9,1.55) {fronts move as $x_f=\xi_f\sqrt{\alpha^2 t}$\\ (Sec.~4)};
 
 % ======================================================================
 % (b) Mathematical model
@@ -121,7 +127,7 @@
       inner sep=3pt] (mod) at (-0.2,-0.95) {%
   \begin{tabular}{@{}l@{\hspace{10pt}}l@{}}
   \textbf{Two-phase flow} (Muskat--Leverett): $s$, $P$, $P_k(s,c,T)$ &
-  \textbf{Sorption kinetics}: $\dfrac{\partial a}{\partial t}=\dfrac{\chi(c)-a}{\tau}$\\[2pt]
+  \textbf{Sorption kinetics}: $\tau\dfrac{\partial a}{\partial t}=a_{\mathrm{eq}}-a$, $a_{\mathrm{eq}}\in\chi(c)$\\[2pt]
   \textbf{Additive transport}: advection $+$ diffusion of $c$ &
   \textbf{Energy balance}: conduction $+$ convection of $T$
   \end{tabular}};
@@ -132,28 +138,27 @@
 
 \def\ya{-3.55}\def\yb{-5.05}\def\yc{-6.55}
 \node[sbox=3.55cm, fill=boxA] (iso)  at (1.75,\ya)
-  {Isothermal model, $\tau>0$:\\ \textbf{existence, uniqueness,}\\ \textbf{stability} (Sec.~3.1, App.~A)};
+  {Additive subsystem, $\tau>0$:\\ \textbf{existence, uniqueness,}\\ \textbf{$L^1$-stability}\\ (Sec.~3.1, Online Resource~1)};
 \node[sbox=3.55cm, fill=boxB] (stef) at (1.75,\yb)
-  {Fast sorption $\tau\to0$:\\ \textbf{sharp adsorption front}\\ (Stefan-type; Sec.~3.2, App.~B)};
+  {Fast sorption $\tau\to0$:\\ \textbf{sharp adsorption front}\\ (Stefan-type; Sec.~3.2, 4.5)};
 \node[sbox=3.55cm, fill=boxB] (conv) at (1.75,\yc)
-  {Stefan problem with convection:\\ front $R(t)\simeq D_*\sqrt{t}$\\ (Sec.~3.3, App.~B)};
+  {Stefan problem with convection:\\ front $R(t)\simeq D_*\sqrt{t}$\\ (Sec.~3.3, Online Resource~2)};
 
 \node[sbox=3.75cm, fill=boxC] (ss) at (6.1,\ya)
   {Non-isothermal imbibition:\\ $\xi=x/\sqrt{\alpha^2 t}$ $\Rightarrow$ ODEs\\ (Sec.~4.1)};
 \node[sbox=3.75cm, fill=boxC] (fd) at (6.1,\yb)
-  {Upwind finite differences:\\ \textbf{profiles, front positions,}\\ \textbf{grid convergence} (Sec.~4)};
+  {Upwind finite differences:\\ \textbf{profiles, fronts, grid study,}\\ \textbf{exact-solution test} (Sec.~4)};
+\iffronttracking
 \node[sbox=3.75cm, fill=boxC] (fe) at (6.1,\yc)
   {Finite-element front tracking,\\ variable number of phases\\ (Sec.~5, App.~E)};
+\fi
 
-\node[sbox=2.9cm, fill=black!6] (dss) at (10.7,\yb)
-  {Modules of the\\ decision-support\\ system ISAR-2\\ (Sec.~6)};
+
 
 \draw[->, thick] (iso) -- node[right, small] {$\tau\to0$} (stef);
 \draw[->, thick] (stef) -- (conv);
 \draw[->, thick] (ss) -- (fd);
-\draw[->, thick] (fd) -- (fe);
-\draw[->, thick] (fd.east) -- (dss.west);
-\draw[->, thick] (fe.east) -| (dss.south);
+\iffronttracking\draw[->, thick] (fd) -- (fe);\fi
 \draw[->, thick] (mod.south -| iso) -- (iso.north);
 \draw[->, thick] (mod.south -| ss) -- (ss.north);
 \node[panel, fill=white, inner sep=1pt] at (-0.3,-2.5) {(c) Solution strategy and results};
